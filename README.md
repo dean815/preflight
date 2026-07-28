@@ -73,9 +73,9 @@ The `fs` ban in `lib/` is enforced by an eslint rule and a test, not by a commen
 ## The lab
 
 Preflight is the reference implementation for
-[**Five Gears**](https://dean815.github.io/five-gears/) — a lab that walks you from
-an empty directory to something equivalent, while teaching Cursor to developers
-coming from Claude Code.
+[**the Five Gears lab**](https://dean815.github.io/building-with-cursor-lab/) — which
+walks you from an empty directory to something equivalent, while teaching Cursor
+to developers coming from Claude Code.
 [`docs/LAB-MAP.md`](docs/LAB-MAP.md) maps each module to the files it produces.
 
 ## Status

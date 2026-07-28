@@ -1,6 +1,6 @@
 # Lab map
 
-Which module of [Five Gears](https://dean815.github.io/five-gears/) produces
+Which module of [Five Gears](https://dean815.github.io/building-with-cursor-lab/) produces
 which file in this repository.
 
 This exists so the claim "following the lab gets you this repo" is checkable
