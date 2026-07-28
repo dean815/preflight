@@ -3,12 +3,18 @@ globs: lib/parse/**/*.ts, lib/resolve/**/*.ts
 alwaysApply: false
 ---
 
-- Parsers take strings, never file paths. No `fs` in this directory.
-- Malformed input returns a diagnostic in the result; it never throws.
-- Every new source format needs a fixture in `lib/parse/__fixtures__/` and a
-  test covering its malformed case.
-- Token counts go through the counter interface, never inline arithmetic.
-- Agent-requested rules are non-deterministic. Model them as `mayLoad`, and
-  never report them as loaded.
+- Parsers return diagnostics; they never throw. Malformed input is the expected
+  input for this tool.
+- Build diagnostics with `diag()` from `lib/diagnostics.ts` so severity comes
+  from the catalog. A new code needs a catalog entry with a `why`.
+- Bytes, characters and tokens are three different numbers. Use `measure()` from
+  `lib/tokens.ts` rather than picking one and hoping.
+- `globs` may be a YAML string or array. A string can list several patterns
+  separated by commas — and commas inside `{a,b}` are not separators. Split at
+  brace depth 0 only.
+- Vendor policy — load timing, how sources combine, precedence — belongs on the
+  `VendorProfile`, not on a `ConfigSource`. A parser should not know vendor rules.
+- Every new source format needs a fixture in `lib/parse/__fixtures__/` and a test
+  for its malformed case.
 
 @docs/SPEC.md

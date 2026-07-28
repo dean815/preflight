@@ -14,12 +14,24 @@ npm run lint
 
 ## Architecture
 
-- `lib/parse/` — pure parsing library. **No `fs`, no React, no Next imports.**
-  Takes file contents as strings, returns plain data. This is the part that has
-  to be right; everything else is presentation.
-- `lib/resolve/` — takes parsed sources plus a file path, returns what loads
-  and why.
-- `app/` — Next.js App Router. Presentation only; no parsing logic here.
+- `lib/types.ts` — the shared model. `ConfigSource` plus the `SourceDetail`
+  union, which is where the "instructions and rules deep, everything else
+  shallow" decision is enforced by the compiler rather than by this document.
+- `lib/diagnostics.ts` — the closed set of findings, with a catalog entry each.
+- `lib/fs/` — the `FileReader` port. **`lib/fs/node.ts` is the only file in the
+  whole library allowed to import `fs`**, and it carries an inline eslint
+  disable saying so. `MemoryReader` backs both the tests and the web UI, which
+  is why the browser build needs no server code.
+- `lib/vendors/` — one declarative profile per agent. Vendor differences are
+  mostly data: where files live, how they combine, what wins.
+- `lib/parse/` — pure parsers. Strings in, plain data out.
+- `lib/resolve/` — parsed sources plus a target path, returns what loads and why.
+- `lib/lint/` — one file per rule.
+- `app/`, `components/` — Next.js App Router. Presentation only.
+
+**The `lib/` import boundary is enforced twice**: `no-restricted-imports` in
+`eslint.config.mjs`, and `lib/fs/boundary.test.ts` which greps the source. The
+duplication is deliberate — the eslint block can be edited away, a test cannot.
 
 ## Conventions
 

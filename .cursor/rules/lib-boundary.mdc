@@ -1,0 +1,19 @@
+---
+globs: lib/**/*.ts
+alwaysApply: false
+---
+
+`lib/` is a pure library: strings in, plain data out. It has to run unchanged in
+a browser, in tests, and in a CLI without forking.
+
+- No `fs`, no `path`, no `react`, no `next` imports anywhere under `lib/`.
+- The one exception is `lib/fs/node.ts`, which carries an inline eslint disable
+  so the exception is visible where it is taken.
+- Need the filesystem? Take a `FileReader` (`lib/fs/reader.ts`) as a parameter.
+  `MemoryReader` is what the tests and the web UI both use.
+- Need to join or normalise a path? Use the helpers in `lib/fs/reader.ts`, not
+  `node:path`.
+
+Enforced twice, on purpose: `no-restricted-imports` in `eslint.config.mjs`, and
+`lib/fs/boundary.test.ts` which reads the source. The eslint block can be edited
+away; the test cannot.
