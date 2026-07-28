@@ -1,0 +1,6 @@
+---
+alwaysApply: true
+globs: src/services/**/*.ts
+description: "should be ignored"
+---
+alwaysApply wins; globs and description must be ignored.

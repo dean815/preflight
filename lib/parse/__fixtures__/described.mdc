@@ -1,0 +1,6 @@
+---
+description: "Database migration patterns and reversibility"
+alwaysApply: false
+---
+- Every migration needs both `up` and `down`.
+- Add columns; do not alter types in place.

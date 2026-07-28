@@ -1,0 +1,5 @@
+---
+globs: src/lib/**/*.ts
+alwaysApply: false
+---
+Single glob with no comma — regression guard for normalizeGlobs.

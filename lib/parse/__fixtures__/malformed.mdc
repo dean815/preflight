@@ -1,0 +1,5 @@
+---
+globs: [src/**/*.ts
+alwaysApply: false
+---
+Unterminated flow sequence above. Must yield a diagnostic, not a throw.

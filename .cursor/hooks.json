@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "hooks": {
+    "afterFileEdit": [
+      {
+        "command": "./.cursor/hooks/format.sh"
+      }
+    ],
+    "beforeShellExecution": [
+      {
+        "command": "./.cursor/hooks/guard.sh",
+        "matcher": "rm\\s+-rf|git\\s+push\\s+--force|npm\\s+publish",
+        "failClosed": true
+      }
+    ]
+  }
+}

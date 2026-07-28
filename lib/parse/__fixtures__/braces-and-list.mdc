@@ -1,0 +1,5 @@
+---
+globs: src/**/*.{ts,tsx}, docs/**/*.md
+alwaysApply: false
+---
+Brace expansion plus a list separator — only the outer comma splits.

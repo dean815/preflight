@@ -1,0 +1,4 @@
+---
+alwaysApply: false
+---
+- Release checklist, invoked explicitly with @manual.

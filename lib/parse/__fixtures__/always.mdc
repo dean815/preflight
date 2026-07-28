@@ -1,0 +1,5 @@
+---
+alwaysApply: true
+---
+- Include the company copyright header on new files.
+- Never modify `dist/` or `build/`.

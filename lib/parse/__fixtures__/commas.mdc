@@ -1,0 +1,5 @@
+---
+globs: docs/**/*.md, docs/**/*.mdx
+alwaysApply: false
+---
+Comma-separated globs must split into two patterns.

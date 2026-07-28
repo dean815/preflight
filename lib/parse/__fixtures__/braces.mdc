@@ -1,0 +1,5 @@
+---
+globs: src/**/*.{ts,tsx}
+alwaysApply: false
+---
+Brace expansion commas must stay inside one pattern.

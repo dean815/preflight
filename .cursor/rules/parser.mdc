@@ -1,0 +1,14 @@
+---
+globs: lib/parse/**/*.ts, lib/resolve/**/*.ts
+alwaysApply: false
+---
+
+- Parsers take strings, never file paths. No `fs` in this directory.
+- Malformed input returns a diagnostic in the result; it never throws.
+- Every new source format needs a fixture in `lib/parse/__fixtures__/` and a
+  test covering its malformed case.
+- Token counts go through the counter interface, never inline arithmetic.
+- Agent-requested rules are non-deterministic. Model them as `mayLoad`, and
+  never report them as loaded.
+
+@docs/SPEC.md
