@@ -2,6 +2,8 @@
 
 import { FILE_SEPARATOR, SAMPLES, samplesToText } from '@/lib/samples';
 import { WINDOWS, type ContextWindow } from '@/lib/resolve/budget';
+import { ALL_VENDORS, VENDORS } from '@/lib/vendors';
+import type { Vendor } from '@/lib/types';
 
 interface Props {
   text: string;
@@ -10,6 +12,8 @@ interface Props {
   onTargetPath: (value: string) => void;
   window: ContextWindow;
   onWindow: (value: ContextWindow) => void;
+  vendor: Vendor;
+  onVendor: (value: Vendor) => void;
   fileCount: number;
 }
 
@@ -25,10 +29,40 @@ export function ConfigInput({
   onTargetPath,
   window,
   onWindow,
+  vendor,
+  onVendor,
   fileCount,
 }: Props) {
   return (
     <div className="flex flex-col gap-4">
+      <div>
+        <p className={label}>Read this repo as</p>
+        <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Agent">
+          {ALL_VENDORS.map((v) => {
+            const active = v === vendor;
+            return (
+              <button
+                key={v}
+                type="button"
+                aria-pressed={active}
+                onClick={() => onVendor(v)}
+                className={`rounded border px-2.5 py-1 font-mono text-[0.7rem] focus-visible:outline-2 focus-visible:outline-accent ${
+                  active
+                    ? 'border-accent bg-accent-soft text-accent'
+                    : 'border-rule bg-paper text-ink-2 hover:border-accent hover:text-accent'
+                }`}
+              >
+                {VENDORS[v].label}
+              </button>
+            );
+          })}
+        </div>
+        <p className="mt-2 text-xs text-ink-3">
+          The same repository loads differently for each. Switch to Claude Code on a repo
+          with only an <code className="font-mono">AGENTS.md</code> and watch it go empty.
+        </p>
+      </div>
+
       <div>
         <p className={label}>Start from a sample</p>
         <div className="mt-2 flex flex-wrap gap-2">

@@ -19,6 +19,8 @@ export interface ResolveInput {
   /** Simulate "the agent is editing this file", or null for the repo-wide view. */
   targetPath?: string | null;
   window?: ContextWindow;
+  /** Repository-level findings from the scan — not attached to any one source. */
+  extraDiagnostics?: readonly Diagnostic[];
 }
 
 export function resolveContext(input: ResolveInput): Resolution {
@@ -93,7 +95,11 @@ export function resolveContext(input: ResolveInput): Resolution {
     totalTokens: budget.tokens,
     windowTokens: window.tokens,
     windowShare: budget.share,
-    diagnostics: [...diagnostics, ...sources.flatMap((s) => s.diagnostics)],
+    diagnostics: [
+      ...(input.extraDiagnostics ?? []),
+      ...diagnostics,
+      ...sources.flatMap((s) => s.diagnostics),
+    ],
   };
 }
 

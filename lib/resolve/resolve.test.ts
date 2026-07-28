@@ -1,18 +1,28 @@
 import { describe, expect, it } from 'vitest';
 import { MemoryReader } from '../fs/memory';
-import { scanCursor } from '../discover/scan';
+import type { Vendor } from '../types';
+import { scanRepo } from '../discover/scan';
 import { SAMPLES, samplesToText, textToFiles } from '../samples';
 import { resolveContext, speculativeTokens } from './resolve';
 import { formatShare, rollup, WINDOWS } from './budget';
 
 const sample = (id: string) => SAMPLES.find((s) => s.id === id)!;
 
-async function analyse(files: Record<string, string>, targetPath: string | null = null) {
+async function analyse(
+  files: Record<string, string>,
+  targetPath: string | null = null,
+  vendor: Vendor = 'cursor',
+) {
   const reader = new MemoryReader(files);
-  const sources = await scanCursor(reader);
+  const { sources, diagnostics } = await scanRepo(reader, vendor);
   return {
     sources,
-    resolution: resolveContext({ sources, files: await reader.list(), targetPath }),
+    resolution: resolveContext({
+      sources,
+      files: await reader.list(),
+      targetPath,
+      extraDiagnostics: diagnostics,
+    }),
   };
 }
 

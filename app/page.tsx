@@ -6,12 +6,13 @@ import { BudgetBars } from '@/components/BudgetBars';
 import { ConfigInput } from '@/components/ConfigInput';
 import { DiagnosticList } from '@/components/DiagnosticList';
 import { ResolutionGroups } from '@/components/ResolutionGroups';
-import { scanCursor } from '@/lib/discover/scan';
+import { scanRepo } from '@/lib/discover/scan';
 import { MemoryReader } from '@/lib/fs/memory';
 import { DEFAULT_SAMPLE, samplesToText, textToFiles } from '@/lib/samples';
 import { DEFAULT_WINDOW, type ContextWindow } from '@/lib/resolve/budget';
 import { resolveContext, speculativeTokens } from '@/lib/resolve/resolve';
-import type { Resolution } from '@/lib/types';
+import { VENDORS } from '@/lib/vendors';
+import type { Resolution, Vendor } from '@/lib/types';
 
 /**
  * Everything runs in the browser against a MemoryReader, so there is no API
@@ -22,6 +23,7 @@ export default function Home() {
   const [text, setText] = useState(() => samplesToText(DEFAULT_SAMPLE.files));
   const [targetPath, setTargetPath] = useState('');
   const [contextWindow, setContextWindow] = useState<ContextWindow>(DEFAULT_WINDOW);
+  const [vendor, setVendor] = useState<Vendor>('cursor');
   const [resolution, setResolution] = useState<Resolution | null>(null);
 
   const files = useMemo(() => textToFiles(text), [text]);
@@ -30,19 +32,20 @@ export default function Home() {
     let cancelled = false;
     const reader = new MemoryReader(files);
     void (async () => {
-      const sources = await scanCursor(reader);
+      const { sources, diagnostics } = await scanRepo(reader, vendor);
       const next = resolveContext({
         sources,
         files: await reader.list(),
         targetPath: targetPath.trim() === '' ? null : targetPath.trim(),
         window: contextWindow,
+        extraDiagnostics: diagnostics,
       });
       if (!cancelled) setResolution(next);
     })();
     return () => {
       cancelled = true;
     };
-  }, [files, targetPath, contextWindow]);
+  }, [files, targetPath, contextWindow, vendor]);
 
   const fileCount = Object.keys(files).length;
 
@@ -71,6 +74,8 @@ export default function Home() {
             onTargetPath={setTargetPath}
             window={contextWindow}
             onWindow={setContextWindow}
+            vendor={vendor}
+            onVendor={setVendor}
             fileCount={fileCount}
           />
         </div>
@@ -99,9 +104,18 @@ export default function Home() {
       </div>
 
       <footer className="mt-12 border-t border-rule pt-6 text-xs text-ink-3">
-        Cursor rules and <code className="font-mono">AGENTS.md</code> today. Claude Code,
-        Codex and Antigravity are next — see{' '}
-        <code className="font-mono">docs/VENDORS.md</code>.
+        <p>
+          Reading as <span className="text-ink-2">{VENDORS[vendor].label}</span>. Instruction
+          files and rules are parsed; hooks, MCP and skills are detected and reported, not
+          parsed — see <code className="font-mono">docs/VENDORS.md</code>.
+        </p>
+        {VENDORS[vendor].notes.length > 0 && (
+          <ul className="mt-2 flex flex-col gap-1">
+            {VENDORS[vendor].notes.map((note) => (
+              <li key={note}>· {note}</li>
+            ))}
+          </ul>
+        )}
       </footer>
     </main>
   );
