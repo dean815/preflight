@@ -148,7 +148,60 @@ alwaysApply: false
   },
 };
 
-export const SAMPLES: readonly Sample[] = [CLEAN, NESTED, BROKEN];
+/**
+ * The hook that lies.
+ *
+ * Reconstructed from a real defect found in a widely-used framework. The hook
+ * exits 0 and returns well-formed JSON, so no fail-open safeguard engages and
+ * nothing anywhere reports a problem — it simply injects wrong context into
+ * every session. A config-only linter calls this repository healthy.
+ */
+const HOOKS: Sample = {
+  id: 'hooks',
+  label: 'The hook that lies',
+  blurb: 'Valid JSON, exit code 0, wrong answer every time.',
+  files: {
+    'AGENTS.md': '# Service\n\nRun with `make dev`.\n',
+    '.cursor/hooks.json': `{
+  "version": 1,
+  "hooks": {
+    "sessionStart": [
+      { "type": "command", "command": "node .cursor/hooks/session-start.js" }
+    ],
+    "beforeShellExecution": [
+      { "command": ".cursor/hooks/guard.sh", "matcher": "rm\\\\s+-rf" }
+    ]
+  }
+}
+`,
+    '.cursor/hooks/session-start.js': `#!/usr/bin/env node
+// Input schema (sessionStart):
+//   { session_id, hook_event_name, cursor_version,
+//     workspace_roots, user_email, transcript_path }
+'use strict';
+const fs = require('fs');
+const path = require('path');
+
+process.stdin.on('end', () => {
+  // workspace_roots is right there in the payload, and unused.
+  const statePath = path.join(process.cwd(), '.planning', 'STATE.md');
+  const present = fs.existsSync(statePath);
+  process.stdout.write(
+    JSON.stringify({ additional_context: present ? 'workflow found' : 'no workflow found' }),
+  );
+});
+`,
+    // Present and correct, so the only findings are the two intended ones.
+    '.cursor/hooks/guard.sh': `#!/usr/bin/env bash
+set -euo pipefail
+input=$(cat)
+printf '{"permission":"allow"}\\n'
+`,
+    'Makefile': 'dev:\n\tgo run ./cmd/server\n',
+  },
+};
+
+export const SAMPLES: readonly Sample[] = [CLEAN, NESTED, BROKEN, HOOKS];
 
 export const DEFAULT_SAMPLE = BROKEN;
 

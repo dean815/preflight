@@ -1,7 +1,11 @@
 import { diag } from '../diagnostics';
-import { dirOf, type FileReader } from '../fs/reader';
+import { dirOf, joinPath, type FileReader } from '../fs/reader';
 import { parseMdc } from '../parse/mdc';
 import { findImports, resolveImports } from '../parse/imports';
+import { parseHooks, scriptPathFrom } from '../parse/hooks';
+import { parseMcpJson, parseMcpToml } from '../parse/mcp';
+import { parseSkill } from '../parse/skills';
+import { runLints } from '../lint';
 import { compileGlob } from '../resolve/glob';
 import { measure } from '../tokens';
 import type {
@@ -288,6 +292,47 @@ function detectedSource(
   contents: string,
 ): ConfigSource {
   const m = measure(contents);
+  const diagnostics: Diagnostic[] = [];
+
+  // Shallow, but typed — the SourceDetail union is what keeps "detected, not
+  // parsed" from quietly becoming "parsed badly".
+  let detail: ConfigSource['detail'];
+  switch (kind) {
+    case 'hooks': {
+      const parsed = parseHooks(contents);
+      if (parsed.malformed) {
+        diagnostics.push(
+          diag('malformed-frontmatter', `${path} is not valid JSON, so none of its hooks load.`),
+        );
+      }
+      detail = { kind: 'hooks', entries: parsed.entries };
+      break;
+    }
+    case 'mcp': {
+      const parsed = path.endsWith('.toml') ? parseMcpToml(contents) : parseMcpJson(contents);
+      if (parsed.malformed) {
+        diagnostics.push(diag('malformed-frontmatter', `${path} is not valid JSON.`));
+      }
+      detail = { kind: 'mcp', servers: parsed.servers };
+      break;
+    }
+    case 'skill': {
+      const skill = parseSkill(contents);
+      detail = {
+        kind: 'skill',
+        ...(skill.name !== undefined ? { name: skill.name } : {}),
+        ...(skill.description !== undefined ? { description: skill.description } : {}),
+        modelInvocable: skill.modelInvocable,
+      };
+      break;
+    }
+    default:
+      detail = { kind: 'settings', detected: true, keys: [] };
+      diagnostics.push(
+        diag('format-not-parsed', `${label} detected at ${path}. Contents are out of scope for v1.`),
+      );
+  }
+
   return {
     id: `${vendor}:${path}`,
     vendor,
@@ -299,10 +344,8 @@ function detectedSource(
     chars: m.chars,
     tokens: m.tokens,
     activation: { mode: 'always' },
-    detail: { kind: 'settings', detected: true, keys: [] },
-    diagnostics: [
-      diag('format-not-parsed', `${label} detected at ${path}. Contents are out of scope for v1.`),
-    ],
+    detail,
+    diagnostics,
   };
 }
 
@@ -354,7 +397,52 @@ export async function scanRepo(reader: FileReader, vendor: Vendor): Promise<Scan
     }
   }
 
+  // Hook scripts have to be read before the linter can look inside them — this
+  // is the "config can be perfect while the thing it points at is broken" case,
+  // and the reason scope grew past config parsing.
+  for (const source of sources) {
+    if (source.detail.kind !== 'hooks') continue;
+    for (const entry of source.detail.entries) {
+      const script = entry.command ? scriptPathFrom(entry.command) : null;
+      if (script !== null && files.includes(script)) await load(script);
+    }
+  }
+
+  // Follow the import chain far enough for the depth rule to see past the
+  // vendor's limit — one hop beyond, so exceeding it is observable.
+  const importSpec = profile.instructions.imports;
+  if (importSpec) {
+    let frontier = sources
+      .filter((s) => s.detail.kind === 'instructions')
+      .map((s) => s.path);
+    const seen = new Set(frontier);
+
+    for (let depth = 0; depth <= importSpec.maxDepth && frontier.length > 0; depth++) {
+      const next: string[] = [];
+      for (const path of frontier) {
+        const body = contentsOf.get(path);
+        if (body === undefined) continue;
+        for (const raw of findImports(body)) {
+          const resolved = joinPath(dirOf(path), raw);
+          if (seen.has(resolved) || !files.includes(resolved)) continue;
+          seen.add(resolved);
+          await load(resolved);
+          next.push(resolved);
+        }
+      }
+      frontier = next;
+    }
+  }
+
+  // Other vendors' MCP config, so a one-sided surface can be reported.
+  for (const path of ['.cursor/mcp.json', '.mcp.json', '.agents/mcp_config.json', '.codex/config.toml']) {
+    if (files.includes(path)) await load(path);
+  }
+
   diagnostics.push(...crossVendorFindings(profile, files, contentsOf));
+  diagnostics.push(
+    ...runLints({ vendor, profile, sources, files, contents: contentsOf }),
+  );
 
   return { sources, diagnostics };
 }

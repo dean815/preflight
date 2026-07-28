@@ -123,3 +123,44 @@ describe('paste round-trip', () => {
     expect(textToFiles('junk\n===== a.md =====\nhi')).toEqual({ 'a.md': 'hi' });
   });
 });
+
+describe('the hook sample', () => {
+  it('reports both hook problems, neither of which any agent surfaces', async () => {
+    const { resolution } = await analyse(sample('hooks').files);
+    const codes = new Set(resolution.diagnostics.map((d) => d.code));
+    expect(codes).toContain('hook-cwd-assumption');
+    expect(codes).toContain('hook-no-failclosed');
+  });
+
+  it('finds nothing wrong with the config file itself', async () => {
+    // The point: hooks.json is valid JSON with valid event names and a script
+    // that exists. A config-only linter calls this repository healthy.
+    const { sources } = await analyse(sample('hooks').files);
+    const hooks = sources.find((s) => s.path === '.cursor/hooks.json');
+    expect(hooks?.diagnostics).toEqual([]);
+  });
+});
+
+describe('sample hygiene', () => {
+  it('every curated sample reports only findings it means to', async () => {
+    // A sample with an incidental finding teaches the wrong lesson.
+    const expected: Record<string, string[]> = {
+      clean: [],
+      nested: [],
+      broken: [
+        'wrong-extension',
+        'dead-glob',
+        'multi-frontmatter-body',
+        'rule-schema-mismatch',
+        'never-activates',
+      ],
+      hooks: ['hook-cwd-assumption', 'hook-no-failclosed'],
+    };
+
+    for (const [id, want] of Object.entries(expected)) {
+      const { resolution } = await analyse(sample(id).files);
+      const got = [...new Set(resolution.diagnostics.map((d) => d.code))].sort();
+      expect(got, `sample "${id}"`).toEqual([...want].sort());
+    }
+  });
+});
