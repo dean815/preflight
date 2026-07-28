@@ -111,11 +111,15 @@ lets a CLI reuse everything later.
 
 ## Test corpus
 
-Real repos on this machine that exercise the hard cases:
+The useful inputs are already on any developer's machine. The four shapes worth
+testing against:
 
-- `~/.cursor/` — 71 commands, agents, hooks, rules, MCP, two skill dirs
-- `~/claude/career-ops-private/` — carries several agent-config dialects at
-  once (AGENTS.md, CLAUDE.md, CODEX.md, GEMINI.md, KIMI.md, OPENCODE.md,
-  `.cursor/`); the hardest real input available
-- `~/claude/minutes/` — a 332-line CLAUDE.md, good token-budget stress test
-- `~/claude/ticket-tool/` — small and clean, the control case
+- **A populated `~/.cursor/`** — dozens of commands, agents, hooks, rules, MCP
+  config and more than one skill directory. Exercises resolution order.
+- **A repo carrying several agent-config dialects at once** — `AGENTS.md`,
+  `CLAUDE.md`, and vendor-specific instruction files accumulated over time.
+  The hardest real input, and the one that surfaces drift.
+- **A repo with a very long instructions file** — a few hundred lines is enough
+  to stress the token-budget reporting.
+- **A small, clean repo** — the control case. If Preflight reports findings
+  here, they are false positives.

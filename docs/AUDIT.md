@@ -31,12 +31,12 @@ Identical script, identical payload, only CWD differs. The payload's
 `workspace_roots` points at a project containing a 7,992-byte `STATE.md`.
 
 ```bash
-PAYLOAD='{"hook_event_name":"sessionStart","workspace_roots":["/Users/deanhicks/claude/career-ops-private"]}'
+PAYLOAD='{"hook_event_name":"sessionStart","workspace_roots":["/path/to/your-project"]}'
 
 cd ~/.cursor && echo "$PAYLOAD" | node ~/.cursor/hooks/gsd-cursor-session-start.js
 # {"additional_context":"gsd- no .planning/ workflow found — run /gsd-new-project to start a tracked workflow."}
 
-cd ~/claude/career-ops-private && echo "$PAYLOAD" | node ~/.cursor/hooks/gsd-cursor-session-start.js
+cd /path/to/your-project && echo "$PAYLOAD" | node ~/.cursor/hooks/gsd-cursor-session-start.js
 # {"additional_context":"gsd- .planning/STATE.md is present — review the current phase and any blockers before acting."}
 ```
 
@@ -152,9 +152,9 @@ decides based on roughly a quarter of what it actually gets.
 ~/.claude.json      →  6 servers
 ```
 
-Claude Code has `linear-server`, `linkedin`, `logic-pro`, `n8n`, `raindrop`,
-`robinhood-trading`. Cursor has none. Any workflow depending on those tools
-silently loses them on the Cursor side.
+Six servers were configured on the Claude Code side and none on the Cursor
+side. Any workflow depending on those tools silently loses them after the
+switch, with nothing in the UI to indicate it.
 
 ---
 
