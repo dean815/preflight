@@ -42,3 +42,6 @@ next-env.d.ts
 
 # Cursor hook runtime state
 .cursor/hooks/state/
+
+# build output
+/.next/
