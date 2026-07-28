@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      # typecheck + lint + tests. lib/fs/boundary.test.ts is in here and is the
+      # thing that keeps fs, React and Next out of lib/ if the eslint block ever
+      # gets edited away.
+      - run: npm run check
+
+      # "Following the lab produces this repository, all of it, and nothing
+      # extra" — asserted in docs/LAB-MAP.md, enforced here.
+      - run: node scripts/verify-lab-map.mjs
+
+      # The app is fully static; a broken build should fail the PR, not the deploy.
+      - run: npm run build
